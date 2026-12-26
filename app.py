@@ -180,41 +180,40 @@ Recruitment Team
     ).execute()
 
     return True
+
 SCOPES = ["https://www.googleapis.com/auth/gmail.send"]
+
 
 
 def get_gmail_service():
 
-    creds = None
+    from google.oauth2.credentials import Credentials
+    from google.auth.transport.requests import Request
+    from googleapiclient.discovery import build
+    import streamlit as st
 
-    if os.path.exists("token.json"):
-        creds = Credentials.from_authorized_user_file(
-            "token.json", SCOPES
-        )
+    gmail_secrets = st.secrets["gmail"]
 
-    if not creds or not creds.valid:
+    creds = Credentials(
+        token=None,
+        refresh_token=gmail_secrets["refresh_token"],
+        token_uri=gmail_secrets["token_uri"],
+        client_id=gmail_secrets["client_id"],
+        client_secret=gmail_secrets["client_secret"],
+        scopes=SCOPES
+    )
 
-        if creds and creds.expired and creds.refresh_token:
-            creds.refresh(Request())
+    creds.refresh(Request())
 
-        else:
-            project_folder = Path(__file__).resolve().parent
-
-            credentials_path = project_folder / "credentials.json"
-            token_path = project_folder / "token.json"
-
-            flow = InstalledAppFlow.from_client_secrets_file(
-                str(credentials_path), SCOPES
-            )
-
-            creds = flow.run_local_server(port=0)
-
-        with open("token.json", "w") as token:
-            token.write(creds.to_json())
-
-    service = build("gmail", "v1", credentials=creds)
+    service = build(
+        "gmail",
+        "v1",
+        credentials=creds
+    )
 
     return service
+
+
 st.set_page_config(
     page_title="AI Resume Screening System",
     page_icon="📄",
